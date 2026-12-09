@@ -168,7 +168,7 @@ table.st td.oc b{display:block;width:10mm;height:calc(var(--rh,10mm) - .8mm);lin
 <script>
 (function(){
 'use strict';
-var KEY='strichliste.v3', VERSION='2.4.1';
+var KEY='strichliste.v3', VERSION='2.4.2';
 var lsOk=true, idbOk=null, persisted=null;
 var inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
 var $=function(s,r){return (r||document).querySelector(s)};
@@ -410,10 +410,11 @@ function renderSheet(){
 }
 
 function renderAbr(){
+  var paidAlt=0;S.entries.forEach(function(e){if(e.paid)paidAlt+=val(e)});
   var rows=S.people.map(function(p){return {p:p,b:openBal(p.id)}}).filter(function(x){return x.b!==0}).sort(function(a,b){return b.b-a.b});
   var tot=rows.reduce(function(s,x){return s+(x.b>0?x.b:0)},0);
   var pays=S.payments.slice().sort(function(a,b){return b.t-a.t}).slice(0,8);
-  $('#v-abr').innerHTML='<div class="kpis"><div><b>'+money(tot)+'</b><span>offen gesamt</span></div><div><b>'+rows.filter(function(x){return x.b>0}).length+'</b><span>Personen mit Rest</span></div><div><b>'+money(S.payments.reduce(function(s,p){return s+p.amt},0))+'</b><span>bisher bezahlt</span></div></div>'+
+  $('#v-abr').innerHTML='<div class="kpis"><div><b>'+money(tot)+'</b><span>offen gesamt</span></div><div><b>'+rows.filter(function(x){return x.b>0}).length+'</b><span>Personen mit Rest</span></div><div><b>'+money(S.payments.reduce(function(s,p){return s+p.amt},0)+paidAlt)+'</b><span>bisher bezahlt'+(paidAlt?' (inkl. Altstand '+money(paidAlt)+')':'')+'</span></div></div>'+
     '<div class="sec" style="margin-top:0">Offene Beträge</div>'+(rows.map(function(x){
       return '<div class="card row" style="padding:10px 12px;margin-bottom:8px">'+av(x.p)+'<div class="grow"><b>'+esc(x.p.last)+'</b>'+(x.p.active?'':' <span class="small mute">(inaktiv)</span>')+(altVal(x.p.id)?'<div class="small mute">davon Altstand '+money(altVal(x.p.id))+'</div>':'')+'</div><span class="amt '+(x.b<0?'neg':'')+'">'+(x.b<0?'Guthaben ':'')+money(Math.abs(x.b))+'</span>'+(x.b>0?'<button class="btn pri sm" data-act="pay" data-id="'+x.p.id+'">Bezahlt</button>':'')+'</div>';
     }).join('')||'<p class="mute">Alles beglichen 🎉</p>')+
