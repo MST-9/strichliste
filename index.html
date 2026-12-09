@@ -110,7 +110,8 @@ table.st .nt{width:22mm}
 .cert th,.cert td{border:1px solid #222;padding:2mm 2.5mm;text-align:right}
 .cert th{background:#e6e6e6}.cert td:nth-child(1){text-align:center;width:12mm}.cert td:nth-child(2),.cert th:nth-child(2){text-align:left}
 .cert .ov{align-items:stretch;text-align:left}.cert .ov h1{font-size:26pt;margin:10mm 0 2mm;letter-spacing:.12em;text-align:center}.cert .ov .sub{text-align:center}
-table.st .ot{text-align:right;font-weight:600;white-space:nowrap}
+table.st td.ot{text-align:right;font-weight:600;white-space:nowrap}
+table.st th.ot{white-space:normal;line-height:1.1;padding:2px 3px}
 table.st td.oc{padding:0}
 table.st td.oc b{display:block;width:10mm;height:calc(var(--rh,10mm) - .8mm);line-height:calc(var(--rh,10mm) - .8mm);text-align:center;font-size:15px;border-right:1px solid #000;box-sizing:border-box}
 .sheet .foot{font-size:11px;color:#555;margin:6px 0 0}
@@ -167,7 +168,7 @@ table.st td.oc b{display:block;width:10mm;height:calc(var(--rh,10mm) - .8mm);lin
 <script>
 (function(){
 'use strict';
-var KEY='strichliste.v3', VERSION='2.4.0';
+var KEY='strichliste.v3', VERSION='2.4.1';
 var lsOk=true, idbOk=null, persisted=null;
 var inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
 var $=function(s,r){return (r||document).querySelector(s)};
@@ -454,8 +455,8 @@ function colWeights(list,num){
 function sheetHtml(title,list,num){
   if(!list.length)return '';
   var ppl=activePeople(),sp=Math.max(0,parseInt(S.settings.spare,10)||0),tot=num===1;
-  var avail=S.settings.orient==='portrait'?190:277,fixed=50+22+(tot?22:0),w=colWeights(list,num),ws=w.reduce(function(a,b){return a+b},0);
-  var cg='<colgroup><col style="width:'+(50/avail*100).toFixed(3)+'%">'+w.map(function(x){return '<col style="width:'+((avail-fixed)*x/ws/avail*100).toFixed(3)+'%">'}).join('')+(tot?'<col style="width:'+(22/avail*100).toFixed(3)+'%">':'')+'<col style="width:'+(22/avail*100).toFixed(3)+'%"></colgroup>';
+  var avail=S.settings.orient==='portrait'?190:277,fixed=50+22+(tot?25:0),w=colWeights(list,num),ws=w.reduce(function(a,b){return a+b},0);
+  var cg='<colgroup><col style="width:'+(50/avail*100).toFixed(3)+'%">'+w.map(function(x){return '<col style="width:'+((avail-fixed)*x/ws/avail*100).toFixed(3)+'%">'}).join('')+(tot?'<col style="width:'+(25/avail*100).toFixed(3)+'%">':'')+'<col style="width:'+(22/avail*100).toFixed(3)+'%"></colgroup>';
   var head='<tr><th class="nm">Dienstgrad Name</th>'+list.map(function(p){return '<th>'+esc(p.name)+'<small>'+money(p.price)+'</small></th>'}).join('')+(tot?'<th class="ot">Gesamt offen<small>alle Listen</small></th>':'')+'<th class="nt">Notiz</th></tr>';
   var cell=list.map(function(){return '<td></td>'}).join('')+(tot?'<td class="ot"></td>':'');
   var rows=ppl.map(function(p){var u=showOpen()?openUnits(p.id):{},b=openBal(p.id);
