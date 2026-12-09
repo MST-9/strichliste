@@ -95,21 +95,26 @@ table.st td{height:var(--rh,10mm);box-sizing:border-box}
 table.st .nm{width:50mm;text-align:left;font-weight:600;white-space:nowrap;overflow:hidden}
 table.st .nt{width:22mm}
 #v-cert{display:none}
-.cert{width:210mm;height:296mm;box-sizing:border-box;padding:14mm;break-after:page;background:#fff;color:#1f2418}
-.cert:last-child{break-after:auto}
-.cert .frm{height:100%;border:3mm double #4b5d2a;padding:12mm 14mm;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
-.cert .frm::before{content:"";position:absolute;left:0;right:0;top:0;height:6mm;background:linear-gradient(#c8102e 0 33.3%,#fff 33.3% 66.6%,#c8102e 66.6%)}
-.cert h1{font-size:46pt;letter-spacing:.2em;margin:28mm 0 4mm;color:#2f3b1a;text-transform:uppercase}
-.cert .sub{font-size:15pt;color:#5f6552;letter-spacing:.08em}
-.cert .pl{font-size:30pt;font-weight:700;margin:22mm 0 6mm;color:#c8102e}
-.cert .nm{font-size:40pt;font-weight:800;margin:0 0 6mm;overflow-wrap:anywhere}
-.cert .vl{font-size:20pt;margin:0 0 16mm}
-.cert .tx{font-size:14pt;line-height:1.6;max-width:130mm;color:#1f2418}
-.cert .ft{margin-top:auto;font-size:11pt;color:#5f6552;width:100%;display:flex;justify-content:space-between}
-.cert table{width:100%;border-collapse:collapse;font-size:11pt;margin-top:8mm}
-.cert th,.cert td{border:1px solid #222;padding:2mm 2.5mm;text-align:right}
-.cert th{background:#e6e6e6}.cert td:nth-child(1){text-align:center;width:12mm}.cert td:nth-child(2),.cert th:nth-child(2){text-align:left}
-.cert .ov{align-items:stretch;text-align:left}.cert .ov h1{font-size:26pt;margin:10mm 0 2mm;letter-spacing:.12em;text-align:center}.cert .ov .sub{text-align:center}
+#v-cert{display:none}
+.ovw{box-sizing:border-box;width:100%;padding:12mm 12mm 10mm;color:#1f2418;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ovw .hd{background:#2f3b1a;color:#e8e4cf;padding:7mm 8mm 6mm;position:relative;display:flex;justify-content:space-between;align-items:flex-end}
+.ovw .hd::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2.2mm;background:linear-gradient(#c8102e 0 33.3%,#fff 33.3% 66.6%,#c8102e 66.6%)}
+.ovw h1{margin:0;font-size:22pt;letter-spacing:.04em}
+.ovw .per{font-size:12pt;opacity:.85;padding-bottom:1mm}
+.ovw table{width:100%;border-collapse:collapse;margin-top:6mm;font-size:11pt;font-variant-numeric:tabular-nums}
+.ovw thead{display:table-header-group}
+.ovw th{text-align:right;padding:2.2mm 2.5mm;font-size:9.5pt;color:#5f6552;border-bottom:.5mm solid #2f3b1a}
+.ovw td{padding:2.3mm 2.5mm;text-align:right;border-bottom:.2mm solid #d6d3c0}
+.ovw tr{break-inside:avoid}
+.ovw th:nth-child(1),.ovw td:nth-child(1){text-align:left;width:11mm;color:#5f6552}
+.ovw th:nth-child(2),.ovw td:nth-child(2){text-align:left}
+.ovw tbody tr:nth-child(even) td{background:#f4f2e8}
+.ovw tr.t1 td{background:#f2dd8a!important;font-weight:700}
+.ovw tr.t2 td{background:#e3e5e8!important;font-weight:700}
+.ovw tr.t3 td{background:#ecc9a6!important;font-weight:700}
+.ovw td.sm{font-weight:700}
+.ovw tr.tt td{border-top:.6mm solid #2f3b1a;border-bottom:0;font-weight:700;background:#fff!important}
+.ovw .ft{margin-top:5mm;font-size:9pt;color:#5f6552}
 table.st td.ot{text-align:right;font-weight:600;white-space:nowrap}
 table.st th.ot{white-space:normal;line-height:1.1;padding:2px 3px}
 table.st td.oc{padding:0}
@@ -168,7 +173,7 @@ table.st td.oc b{display:block;width:10mm;height:calc(var(--rh,10mm) - .8mm);lin
 <script>
 (function(){
 'use strict';
-var KEY='strichliste.v3', VERSION='2.5.0';
+var KEY='strichliste.v3', VERSION='2.5.1';
 var lsOk=true, idbOk=null, persisted=null;
 var inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
 var $=function(s,r){return (r||document).querySelector(s)};
@@ -444,7 +449,7 @@ function renderScore(){
     }).join('');
     h+='<div class="sec">Produkt-Könige</div><div class="chips">'+aw+'</div>';
   }
-  h+='<button class="btn" data-act="certPrint" style="width:100%;margin-top:16px">🖨️ Urkunde (Platz 1) + Gesamtübersicht drucken</button>';
+  h+='<button class="btn" data-act="certPrint" style="width:100%;margin-top:16px">🖨️ Gesamtübersicht drucken</button>';
   h+='<div class="row" style="margin-top:16px"><button class="tg '+(ui.anon?'on':'')+'" data-act="anon" aria-label="Anonym"></button><span class="small">Nachnamen kürzen (nur Initiale) – z. B. zum Zeigen am Bildschirm</span></div>';
   $('#v-score').innerHTML=h;
 }
@@ -617,27 +622,19 @@ var A={
     applyBonus(pid);save();renderSheet();renderPlist();toast('Altstand gespeichert – offen '+money(altVal(pid)))},
   certPrint:function(){
     var r=ranking(ui.per,ui.met);if(!r.length){toast('Keine Daten im Zeitraum');return}
-    var fmt=function(v){return ui.met==='eur'?money(v):v+' Stück'};
-    var per=ui.per==='month'?new Date().toLocaleDateString('de-AT',{month:'long',year:'numeric'}):ui.per==='year'?'Jahr '+new Date().getFullYear():'Gesamtzeitraum';
-    var wt=ui.met==='eur'?'die höchsten Ausgaben':'den höchsten Konsum',today=new Date().toLocaleDateString('de-AT');
-    var w=r[0],prods=activeProds(),qty={};
+    var per=ui.per==='month'?new Date().toLocaleDateString('de-AT',{month:'long',year:'numeric'}):ui.per==='year'?'Jahr '+new Date().getFullYear():'Gesamt',today=new Date().toLocaleDateString('de-AT');
+    var prods=activeProds(),qty={};
     S.entries.forEach(function(e){if(inPer(e,ui.per)&&e.pr){var k=e.p+'|'+e.pr;qty[k]=(qty[k]||0)+e.q}});
-    var h='<section class="cert"><div class="frm"><h1>Urkunde</h1><div class="sub">Strichliste · '+esc(per)+(S.settings.title&&S.settings.title!==per?' · '+esc(S.settings.title):'')+'</div><div class="pl">1. Platz</div><div class="nm">'+esc(nm(w.p,false))+'</div><div class="vl">'+esc(fmt(w.v))+'</div><div class="tx">verliehen für '+wt+' im Zeitraum '+esc(per)+' – mit Dank für die treue Kundschaft und die Unterstützung der Büro-Kasse.</div><div class="ft"><span>'+today+'</span><span>Unterschrift: ____________________</span></div></div></section>';
-    var tot=r.reduce(function(a,x){return a+x.v},0);
-    h+='<section class="cert"><div class="frm ov"><h1>Gesamtübersicht</h1><div class="sub">'+esc(per)+' · Wertung: '+(ui.met==='eur'?'Ausgaben €':'Stückzahl')+'</div><table><thead><tr><th>#</th><th>Name</th>'+prods.map(function(x){return '<th>'+esc(x.name)+'</th>'}).join('')+'<th>'+(ui.met==='eur'?'Summe':'Stück')+'</th></tr></thead><tbody>'+
-      r.map(function(x,i){return '<tr><td>'+(i+1)+'.</td><td>'+esc(nm(x.p,false))+'</td>'+prods.map(function(y){return '<td>'+(qty[x.p+'|'+y.id]||'')+'</td>'}).join('')+'<td><b>'+esc(ui.met==='eur'?money(x.v):x.v)+'</b></td></tr>'}).join('')+
-      '<tr><td></td><td><b>Gesamt</b></td>'+prods.map(function(y){var q=0;r.forEach(function(x){q+=qty[x.p+'|'+y.id]||0});return '<td><b>'+(q||'')+'</b></td>'}).join('')+'<td><b>'+esc(ui.met==='eur'?money(tot):tot)+'</b></td></tr></tbody></table><div class="ft" style="margin-top:8mm"><span>Gedruckt am '+today+'</span><span>Zahlen in den Produktspalten: Stück</span></div></div></section>';
+    var tot=r.reduce(function(a,x){return a+x.v},0),eur=ui.met==='eur',fv=function(v){return eur?money(v):v};
+    var h='<section class="ovw"><div class="hd"><h1>Strichliste – Gesamtübersicht</h1><span class="per">'+esc(per)+'</span></div><table><thead><tr><th>#</th><th>Name</th>'+prods.map(function(x){return '<th>'+esc(x.name)+'</th>'}).join('')+'<th>'+(eur?'Summe':'Stück')+'</th></tr></thead><tbody>'+
+      r.map(function(x,i){return '<tr'+(i<3?' class="t'+(i+1)+'"':'')+'><td>'+(i+1)+'.</td><td>'+esc(nm(x.p,false))+'</td>'+prods.map(function(y){return '<td>'+(qty[x.p+'|'+y.id]||'')+'</td>'}).join('')+'<td class="sm">'+esc(fv(x.v))+'</td></tr>'}).join('')+
+      '<tr class="tt"><td></td><td>Gesamt</td>'+prods.map(function(y){var q=0;r.forEach(function(x){q+=qty[x.p+'|'+y.id]||0});return '<td>'+(q||'')+'</td>'}).join('')+'<td>'+esc(fv(tot))+'</td></tr></tbody></table><div class="ft">Gedruckt am '+today+'</div></section>';
     $('#pg').textContent='@page{size:A4 portrait;margin:0}';
     $('#v-cert').innerHTML=h;document.body.classList.add('pcert');
     var done=function(){document.body.classList.remove('pcert');if(ui.tab==='print')renderPrint();$('#v-cert').innerHTML='';window.removeEventListener('afterprint',done)};
     window.addEventListener('afterprint',done);
     try{window.print()}catch(e){done()}
   },
-  altConv:function(){
-    var pid=ui.sheet,u=$('#altUntil').value;if(!u){toast('Datum „bis einschließlich“ wählen');return}
-    var n=0,q=0;S.entries.forEach(function(e){if(e.p===pid&&!e.arch&&!e.alt&&e.d<=u){e.alt=true;n++;q+=e.q}});
-    if(!n){toast('Keine Striche bis '+u.slice(8)+'.'+u.slice(5,7)+'. gefunden');return}
-    save();renderSheet();renderPlist();toast(n+' Einträge ('+q+' Stück) zum Altstand verschoben')},
   credit:function(b){var c=Math.round(parseFloat(($('#cred').value||'').replace(',','.'))*100);if(!(c>0)){toast('Betrag eingeben');return}S.payments.push({id:uid(),p:b.dataset.id,amt:c,d:dayKey(Date.now()),t:Date.now(),kind:'credit'});save();renderSheet();renderPlist();toast('Guthaben '+money(c)+' gebucht')},
   closeSheet:function(){ui.sheet=null;ui.sdate='';renderSheet();renderPlist()},
   inc:function(b){book(ui.sheet,b.dataset.pr,1,sDay());applyBonus(ui.sheet);save();renderSheet();renderPlist()},
