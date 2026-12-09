@@ -167,7 +167,7 @@ table.st td.oc b{display:block;width:10mm;height:calc(var(--rh,10mm) - .8mm);lin
 <script>
 (function(){
 'use strict';
-var KEY='strichliste.v3', VERSION='2.3.0';
+var KEY='strichliste.v3', VERSION='2.3.1';
 var lsOk=true, idbOk=null, persisted=null;
 var inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
 var $=function(s,r){return (r||document).querySelector(s)};
@@ -182,7 +182,7 @@ var val=function(e){return e.amt!==undefined?e.amt:e.q*e.price};
 var S=null, ui={tab:'erf',mode:'single',q:'',sheet:null,per:'month',met:'eur',anon:false,exp:false};
 
 /* ---------- Dienstgrade (aufsteigend; Abkürzungen bitte gegenprüfen) ---------- */
-var RANKS=[['','ohne / zivil'],['Rekr','Rekrut'],['Gfr','Gefreiter'],['Kpl','Korporal'],['Zgsfhr','Zugsführer'],['Wm','Wachtmeister'],['OWm','Oberwachtmeister'],['StWm','Stabswachtmeister'],['OStWm','Oberstabswachtmeister'],['OStv','Offiziersstellvertreter'],['Vzlt','Vizeleutnant'],['Fhr','Fähnrich'],['Lt','Leutnant'],['Olt','Oberleutnant'],['Hptm','Hauptmann'],['Mjr','Major'],['Obstlt','Oberstleutnant'],['Obst','Oberst'],['ObstA','Oberstarzt'],['Brig','Brigadier'],['GenMjr','Generalmajor'],['GenLt','Generalleutnant'],['Gen','General'],['Obst d.G.','Oberst des Generalstabsdienstes']];
+var RANKS=[['','ohne / zivil'],['Rekr','Rekrut'],['Gfr','Gefreiter'],['Kpl','Korporal'],['Zgf','Zugsführer'],['Wm','Wachtmeister'],['OWm','Oberwachtmeister'],['StWm','Stabswachtmeister'],['OStWm','Oberstabswachtmeister'],['OStv','Offiziersstellvertreter'],['Vzlt','Vizeleutnant'],['Fhr','Fähnrich'],['Lt','Leutnant'],['Olt','Oberleutnant'],['Hptm','Hauptmann'],['Mjr','Major'],['Obstlt','Oberstleutnant'],['Obst','Oberst'],['ObstA','Oberstarzt'],['Bgdr','Brigadier'],['GenMjr','Generalmajor'],['GenLt','Generalleutnant'],['Gen','General'],['Obst dG','Oberst des Generalstabsdienstes']];
 var rankIdx=function(r){for(var i=0;i<RANKS.length;i++)if(RANKS[i][0]===r)return i;return 0};
 var lbl=function(p){return (p.rank?p.rank+' ':'')+p.last};
 var rankOpts=function(sel){return RANKS.map(function(r){return '<option value="'+r[0]+'"'+(r[0]===sel?' selected':'')+'>'+(r[0]?r[0]+' – ':'')+r[1]+'</option>'}).join('')};
@@ -193,7 +193,7 @@ function normalize(o){
   o.settings=Object.assign({title:'',orient:'portrait',spare:3,sort:'name'},o.settings||{});
   if(!o.settings.orientSet)o.settings.orient='portrait';
   if(!o.settings.list3){o.settings.list3=1;o.products.forEach(function(p){if(p.list==='B'&&/^pizza$/i.test(p.name))p.list='C'})}
-  o.people.forEach(function(p){if(p.last===undefined){p.last=p.name||'?'}delete p.name;p.rank=p.rank||'';if(p.rank==='VzLt')p.rank='Vzlt'});
+  o.people.forEach(function(p){if(p.last===undefined){p.last=p.name||'?'}delete p.name;p.rank=p.rank||'';p.rank={'VzLt':'Vzlt','Zgsfhr':'Zgf','Brig':'Bgdr','Obst d.G.':'Obst dG'}[p.rank]||p.rank});
   return o;
 }
 function lsLoad(){try{var s=localStorage.getItem(KEY);if(s){var o=JSON.parse(s);if(o&&o.people&&o.products&&o.entries)return normalize(o)}}catch(e){lsOk=false}return null}
