@@ -167,7 +167,7 @@ table.st td.oc b{display:block;width:10mm;height:calc(var(--rh,10mm) - .8mm);lin
 <script>
 (function(){
 'use strict';
-var KEY='strichliste.v3', VERSION='2.3.1';
+var KEY='strichliste.v3', VERSION='2.4.0';
 var lsOk=true, idbOk=null, persisted=null;
 var inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
 var $=function(s,r){return (r||document).querySelector(s)};
@@ -283,7 +283,7 @@ function activePeople(){return S.people.filter(function(p){return p.active}).sor
 function activeProds(){return S.products.filter(function(p){return p.active})}
 function person(id){return S.people.find(function(p){return p.id===id})}
 function prod(id){return S.products.find(function(p){return p.id===id})}
-function openBal(pid){var s=0;S.entries.forEach(function(e){if(e.p===pid)s+=val(e)});S.payments.forEach(function(p){if(p.p===pid)s-=p.amt});return s}
+function openBal(pid){var s=0;S.entries.forEach(function(e){if(e.p===pid&&!e.paid)s+=val(e)});S.payments.forEach(function(p){if(p.p===pid)s-=p.amt});return s}
 function sDay(){return ui.sdate||dayKey(Date.now())}
 /* Kaffee-Bonus: je volle N Stück (lebenslang, inkl. Jahresabschluss-Summen) werden X Cent Guthaben gutgeschrieben; Zähler je Person, nie rückwärts */
 function bonusCfg(){var b=S.settings.bonus;if(!b){var k=S.products.find(function(p){return /kaffee/i.test(p.name)});b=S.settings.bonus={pr:k?k.id:'',every:200,cents:1000}}return b}
@@ -303,7 +303,7 @@ function ranking(per,met){
 /* offene Stück je Produkt: Zahlungen tilgen die ältesten Buchungen zuerst, Rest = offen (aufgerundet) */
 function openUnits(pid){
   var pool=0,u={};S.payments.forEach(function(p){if(p.p===pid)pool+=p.amt});
-  S.entries.filter(function(e){return e.p===pid}).sort(function(a,b){return (a.t||0)-(b.t||0)}).forEach(function(e){
+  S.entries.filter(function(e){return e.p===pid&&!e.paid}).sort(function(a,b){return (a.t||0)-(b.t||0)}).forEach(function(e){
     var v=val(e);if(!(e.q>0)||!(v>0))return;
     var c=Math.min(pool,v);pool-=c;var r=v-c;if(r>0)u[e.pr]=(u[e.pr]||0)+e.q*r/v});
   Object.keys(u).forEach(function(k){u[k]=Math.ceil(u[k]-1e-9)});return u;
@@ -324,18 +324,19 @@ function setOpen(pid,prid,n,d){
     if(rest<=0)return;var r=Math.min(rest,e.q);e.q-=r;rest-=r;if(e.q<=0)S.entries.splice(S.entries.indexOf(e),1)});
   return rest<=0;
 }
-function altVal(pid){var s=0;S.entries.forEach(function(e){if(e.p===pid&&e.alt)s+=val(e)});return s}
-function altQty(pid,prid){var q=0;S.entries.forEach(function(e){if(e.p===pid&&e.alt&&e.pr===prid)q+=e.q});return q}
-function altEur(pid){var c=0;S.entries.forEach(function(e){if(e.p===pid&&e.alt&&!e.pr)c+=e.amt});return c}
+function altVal(pid){var s=0;S.entries.forEach(function(e){if(e.p===pid&&e.alt&&!e.paid)s+=val(e)});return s}
+function altValPaid(pid){var s=0;S.entries.forEach(function(e){if(e.p===pid&&e.alt&&e.paid)s+=val(e)});return s}
+function altQty(pid,prid,paid){var q=0;S.entries.forEach(function(e){if(e.p===pid&&e.alt&&e.pr===prid&&!!e.paid===!!paid)q+=e.q});return q}
+function altEur(pid,paid){var c=0;S.entries.forEach(function(e){if(e.p===pid&&e.alt&&!e.pr&&!!e.paid===!!paid)c+=e.amt});return c}
 function closableYears(){var cy=String(new Date().getFullYear()),ys={};S.entries.forEach(function(e){var y=e.d.slice(0,4);if(y<cy&&!e.arch)ys[y]=(ys[y]||0)+1});return Object.keys(ys).sort().map(function(y){return [y,ys[y]]})}
 function closeYear(y){
   var before={};S.people.forEach(function(p){before[p.id]=openBal(p.id)});
   var agg={},keep=[],n=0;
   S.entries.forEach(function(e){
-    if(e.d.slice(0,4)===y){var k=e.p+'|'+e.pr,a=agg[k]||(agg[k]={p:e.p,pr:e.pr,q:0,amt:0});a.q+=e.q;a.amt+=val(e);n++}
+    if(e.d.slice(0,4)===y){var k=e.p+'|'+e.pr+'|'+(e.paid?1:0),a=agg[k]||(agg[k]={p:e.p,pr:e.pr,q:0,amt:0,paid:!!e.paid});a.q+=e.q;a.amt+=val(e);n++}
     else keep.push(e);
   });
-  var arch=Object.keys(agg).map(function(k){var a=agg[k];return {id:uid(),p:a.p,pr:a.pr,q:a.q,price:a.q?Math.round(a.amt/a.q):0,amt:a.amt,d:y+'-12-31',t:new Date(y+'-12-31T12:00:00').getTime(),arch:true}});
+  var arch=Object.keys(agg).map(function(k){var a=agg[k];return {id:uid(),p:a.p,pr:a.pr,q:a.q,price:a.q?Math.round(a.amt/a.q):0,amt:a.amt,d:y+'-12-31',t:new Date(y+'-12-31T12:00:00').getTime(),arch:true,paid:a.paid||undefined}});
   var old=S.entries;S.entries=keep.concat(arch);
   var ok=S.people.every(function(p){return openBal(p.id)===before[p.id]});
   if(!ok){S.entries=old;return null}
@@ -393,16 +394,17 @@ function renderSheet(){
   var hist=S.entries.filter(function(e){return e.p===p.id}).sort(function(a,c){return c.t-a.t}).slice(0,6);
   $('#sheetm').innerHTML='<div class="row" style="margin-bottom:10px">'+av(p)+'<div class="grow"><b style="font-size:18px">'+esc(lbl(p))+'</b><div class="small mute">Offen: <span class="amt">'+money(b)+'</span></div></div><button class="btn" data-act="closeSheet">Fertig</button></div>'+
     '<div class="card" style="padding:9px 11px"><label class="small mute">Datum der Striche'+(sDay()===dayKey(Date.now())?' (heute)':' – <b style="color:var(--warn)">nachgetragen</b>')+'</label><input type="date" id="sDate" value="'+sDay()+'"></div>'+
-    '<div class="card"><b>📒 Altstand</b> <span class="small mute">(bisheriger Stand, Preis wie beim Eintragen)</span>'+
-      activeProds().map(function(x){var q=altQty(p.id,x.id);return '<div class="row" style="margin:6px 0 0"><span class="grow">'+esc(x.name)+' <span class="small mute">'+money(x.price)+'</span></span><input type="number" inputmode="numeric" min="0" class="altq" data-pr="'+x.id+'" value="'+(q||'')+'" placeholder="0" style="width:80px"></div>'}).join('')+
-      '<div class="row" style="margin:6px 0 8px"><span class="grow">Betrag € <span class="small mute">(ohne Produkt)</span></span><input type="text" inputmode="decimal" id="altEur" value="'+(altEur(p.id)?(altEur(p.id)/100).toFixed(2).replace('.',','):'')+'" placeholder="0,00" style="width:80px"></div>'+
-      '<div class="row"><span class="grow small">Altstand gesamt: <b>'+money(altVal(p.id))+'</b></span><button class="btn pri" data-act="altSave">Altstand speichern</button></div></div>'+
+    '<div class="card"><b>📒 Altstand</b> <span class="small mute">(Preis wie beim Eintragen)</span>'+
+      '<div class="row small mute" style="margin:6px 0 0"><span class="grow"></span><span style="width:78px;text-align:center">noch offen</span><span style="width:78px;text-align:center">schon bezahlt</span></div>'+
+      activeProds().map(function(x){var q=altQty(p.id,x.id,false),r=altQty(p.id,x.id,true);return '<div class="row" style="margin:4px 0 0;gap:6px"><span class="grow">'+esc(x.name)+' <span class="small mute">'+money(x.price)+'</span></span><input type="number" inputmode="numeric" min="0" class="altq" data-pr="'+x.id+'" value="'+(q||'')+'" placeholder="0" style="width:78px"><input type="number" inputmode="numeric" min="0" class="altp" data-pr="'+x.id+'" value="'+(r||'')+'" placeholder="0" style="width:78px"></div>'}).join('')+
+      (function(){var f=function(c){return c?(c/100).toFixed(2).replace('.',','):''};return '<div class="row" style="margin:4px 0 8px;gap:6px"><span class="grow">Betrag € <span class="small mute">(ohne Produkt)</span></span><input type="text" inputmode="decimal" id="altEur" value="'+f(altEur(p.id,false))+'" placeholder="0,00" style="width:78px"><input type="text" inputmode="decimal" id="altEurP" value="'+f(altEur(p.id,true))+'" placeholder="0,00" style="width:78px"></div>'})()+
+      '<div class="row"><span class="grow small">Altstand offen: <b>'+money(altVal(p.id))+'</b> · bezahlt: '+money(altValPaid(p.id))+'</span><button class="btn pri" data-act="altSave">Altstand speichern</button></div><div class="small mute" style="margin-top:4px">„Schon bezahlt“ zählt fürs Scoreboard, nicht für den offenen Betrag.</div></div>'+
     activeProds().map(function(x){
       var t=todayQty(p.id,x.id);
       return '<div class="prodrow"><div class="grow"><b>'+esc(x.name)+'</b><div class="small mute">'+money(x.price)+'</div></div><div class="stp"><button data-act="dec" data-pr="'+x.id+'"'+(t?'':' disabled style="opacity:.35"')+'>−</button><input type="number" inputmode="numeric" min="0" class="qin" data-pr="'+x.id+'" value="'+t+'" style="width:64px;text-align:center;font-weight:700;padding:9px 4px"><button class="plus" data-act="inc" data-pr="'+x.id+'">+</button></div></div>';
     }).join('')+
     '<div class="sec">Guthaben</div><div class="card"><div class="row"><input type="text" inputmode="decimal" id="cred" placeholder="Betrag €"><button class="btn pri" data-act="credit" data-id="'+p.id+'">Guthaben buchen</button></div>'+(bonusCfg().pr?'<div class="small mute" style="margin-top:6px">Kaffee-Bonus: '+(bonusCount(p.id)%bonusCfg().every)+' / '+bonusCfg().every+' · '+(p.bonusN||0)+'× erhalten</div>':'')+'</div>'+
-    '<div class="sec">Letzte Buchungen</div><div class="hist">'+(hist.map(function(e){var x=prod(e.pr)||{name:e.alt?'Altstand (Betrag)':'?'};return '<div><span>'+esc(x.name)+(e.alt?(e.pr?' ×'+e.q+' (Altstand)':''):' ×'+e.q)+' · '+(e.arch?'Jahr '+e.d.slice(0,4)+' (Summe)':fmtD(e.d))+'</span><span>'+money(val(e))+(e.arch?'':' <button class="btn sm dng" data-act="delEntry" data-id="'+e.id+'">✕</button>')+'</span></div>'}).join('')||'<span class="mute">Noch nichts.</span>')+'</div>';
+    '<div class="sec">Letzte Buchungen</div><div class="hist">'+(hist.map(function(e){var x=prod(e.pr)||{name:e.alt?'Altstand-Betrag':'?'};return '<div><span>'+esc(x.name)+(e.alt?(e.pr?' ×'+e.q+' (Altstand'+(e.paid?', bezahlt':'')+')':(e.paid?' (bezahlt)':'')):' ×'+e.q)+' · '+(e.arch?'Jahr '+e.d.slice(0,4)+' (Summe)':fmtD(e.d))+'</span><span>'+money(val(e))+(e.arch?'':' <button class="btn sm dng" data-act="delEntry" data-id="'+e.id+'">✕</button>')+'</span></div>'}).join('')||'<span class="mute">Noch nichts.</span>')+'</div>';
   ov.classList.add('on');
 }
 
@@ -597,34 +599,16 @@ var A={
   anon:function(){ui.anon=!ui.anon;render()},
   openP:function(b){ui.sheet=b.dataset.id;ui.sdate='';renderSheet()},
   altSave:function(){
-    var pid=ui.sheet,d=sDay();
-    document.querySelectorAll('#sheetm .altq').forEach(function(i){
-      var q=Math.max(0,parseInt(i.value,10)||0),prid=i.dataset.pr,pr=prod(prid);
-      var old=S.entries.find(function(e){return e.p===pid&&e.alt&&e.pr===prid});
-      S.entries=S.entries.filter(function(e){return !(e.p===pid&&e.alt&&e.pr===prid)});
-      if(q>0)S.entries.push({id:uid(),p:pid,pr:prid,q:q,price:old?old.price:pr.price,d:old?old.d:d,t:old?old.t:new Date(d+'T12:00:00').getTime(),alt:true})});
-    var c=Math.round(parseFloat(($('#altEur').value||'').replace(',','.'))*100)||0,oe=S.entries.find(function(e){return e.p===pid&&e.alt&&!e.pr});
-    S.entries=S.entries.filter(function(e){return !(e.p===pid&&e.alt&&!e.pr)});
-    if(c>0)S.entries.push({id:uid(),p:pid,pr:'',q:0,price:0,amt:c,d:oe?oe.d:d,t:oe?oe.t:new Date(d+'T12:00:00').getTime(),alt:true});
-    applyBonus(pid);save();renderSheet();renderPlist();toast('Altstand gespeichert: '+money(altVal(pid)))},
-  certPrint:function(){
-    var r=ranking(ui.per,ui.met);if(!r.length){toast('Keine Daten im Zeitraum');return}
-    var fmt=function(v){return ui.met==='eur'?money(v):v+' Stück'};
-    var per=ui.per==='month'?new Date().toLocaleDateString('de-AT',{month:'long',year:'numeric'}):ui.per==='year'?'Jahr '+new Date().getFullYear():'Gesamtzeitraum';
-    var wt=ui.met==='eur'?'die höchsten Ausgaben':'den höchsten Konsum',today=new Date().toLocaleDateString('de-AT');
-    var w=r[0],prods=activeProds(),qty={};
-    S.entries.forEach(function(e){if(inPer(e,ui.per)&&e.pr){var k=e.p+'|'+e.pr;qty[k]=(qty[k]||0)+e.q}});
-    var h='<section class="cert"><div class="frm"><h1>Urkunde</h1><div class="sub">Strichliste · '+esc(per)+(S.settings.title&&S.settings.title!==per?' · '+esc(S.settings.title):'')+'</div><div class="pl">1. Platz</div><div class="nm">'+esc(nm(w.p,false))+'</div><div class="vl">'+esc(fmt(w.v))+'</div><div class="tx">verliehen für '+wt+' im Zeitraum '+esc(per)+' – mit Dank für die treue Kundschaft und die Unterstützung der Büro-Kasse.</div><div class="ft"><span>'+today+'</span><span>Unterschrift: ____________________</span></div></div></section>';
-    var tot=r.reduce(function(a,x){return a+x.v},0);
-    h+='<section class="cert"><div class="frm ov"><h1>Gesamtübersicht</h1><div class="sub">'+esc(per)+' · Wertung: '+(ui.met==='eur'?'Ausgaben €':'Stückzahl')+'</div><table><thead><tr><th>#</th><th>Name</th>'+prods.map(function(x){return '<th>'+esc(x.name)+'</th>'}).join('')+'<th>'+(ui.met==='eur'?'Summe':'Stück')+'</th></tr></thead><tbody>'+
-      r.map(function(x,i){return '<tr><td>'+(i+1)+'.</td><td>'+esc(nm(x.p,false))+'</td>'+prods.map(function(y){return '<td>'+(qty[x.p+'|'+y.id]||'')+'</td>'}).join('')+'<td><b>'+esc(ui.met==='eur'?money(x.v):x.v)+'</b></td></tr>'}).join('')+
-      '<tr><td></td><td><b>Gesamt</b></td>'+prods.map(function(y){var q=0;r.forEach(function(x){q+=qty[x.p+'|'+y.id]||0});return '<td><b>'+(q||'')+'</b></td>'}).join('')+'<td><b>'+esc(ui.met==='eur'?money(tot):tot)+'</b></td></tr></tbody></table><div class="ft" style="margin-top:8mm"><span>Gedruckt am '+today+'</span><span>Zahlen in den Produktspalten: Stück</span></div></div></section>';
-    $('#pg').textContent='@page{size:A4 portrait;margin:0}';
-    $('#v-cert').innerHTML=h;document.body.classList.add('pcert');
-    var done=function(){document.body.classList.remove('pcert');if(ui.tab==='print')renderPrint();$('#v-cert').innerHTML='';window.removeEventListener('afterprint',done)};
-    window.addEventListener('afterprint',done);
-    try{window.print()}catch(e){done()}
-  },
+    var pid=ui.sheet,d=sDay(),mk=function(prid,paid,q,amt){var old=S.entries.find(function(e){return e.p===pid&&e.alt&&e.pr===prid&&!!e.paid===paid});
+      S.entries=S.entries.filter(function(e){return !(e.p===pid&&e.alt&&e.pr===prid&&!!e.paid===paid)});
+      var base=old||{d:d,t:new Date(d+'T12:00:00').getTime(),price:prid?prod(prid).price:0};
+      if(prid&&q>0)S.entries.push({id:uid(),p:pid,pr:prid,q:q,price:base.price,d:base.d,t:base.t,alt:true,paid:paid||undefined});
+      if(!prid&&amt>0)S.entries.push({id:uid(),p:pid,pr:'',q:0,price:0,amt:amt,d:base.d,t:base.t,alt:true,paid:paid||undefined})};
+    document.querySelectorAll('#sheetm .altq').forEach(function(i){mk(i.dataset.pr,false,Math.max(0,parseInt(i.value,10)||0))});
+    document.querySelectorAll('#sheetm .altp').forEach(function(i){mk(i.dataset.pr,true,Math.max(0,parseInt(i.value,10)||0))});
+    var c=function(id){return Math.max(0,Math.round(parseFloat(($(id).value||'').replace(',','.'))*100)||0)};
+    mk('',false,0,c('#altEur'));mk('',true,0,c('#altEurP'));
+    applyBonus(pid);save();renderSheet();renderPlist();toast('Altstand gespeichert – offen '+money(altVal(pid)))},
   credit:function(b){var c=Math.round(parseFloat(($('#cred').value||'').replace(',','.'))*100);if(!(c>0)){toast('Betrag eingeben');return}S.payments.push({id:uid(),p:b.dataset.id,amt:c,d:dayKey(Date.now()),t:Date.now(),kind:'credit'});save();renderSheet();renderPlist();toast('Guthaben '+money(c)+' gebucht')},
   closeSheet:function(){ui.sheet=null;ui.sdate='';renderSheet();renderPlist()},
   inc:function(b){book(ui.sheet,b.dataset.pr,1,sDay());applyBonus(ui.sheet);save();renderSheet();renderPlist()},
